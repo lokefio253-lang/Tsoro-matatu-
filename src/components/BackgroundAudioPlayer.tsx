@@ -1,12 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Volume2, VolumeX, Upload, Music, Disc, Trash2, Radio } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Upload, Music, Disc, Trash2, EyeOff, Eye, ChevronUp } from 'lucide-react';
 import { bgMusic } from '../utils/backgroundMusic';
 import { sound, triggerHaptic } from '../utils/audio';
 
-export const BackgroundAudioPlayer: React.FC = () => {
+interface BackgroundAudioPlayerProps {
+  isHiddenExternal?: boolean;
+  onToggleHideExternal?: () => void;
+}
+
+export const BackgroundAudioPlayer: React.FC<BackgroundAudioPlayerProps> = ({
+  isHiddenExternal,
+  onToggleHideExternal,
+}) => {
   const [isPlaying, setIsPlaying] = useState<boolean>(bgMusic.getIsPlaying());
   const [volume, setVolume] = useState<number>(bgMusic.getVolume());
   const [customFileName, setCustomFileName] = useState<string>(bgMusic.getCustomFileName());
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('tsoro_hide_audio_player') === 'true';
+    }
+    return false;
+  });
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -17,6 +32,19 @@ export const BackgroundAudioPlayer: React.FC = () => {
     });
     return unsubscribe;
   }, []);
+
+  const toggleCollapse = () => {
+    sound.playSelect();
+    triggerHaptic(15);
+    const nextState = !isCollapsed;
+    setIsCollapsed(nextState);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('tsoro_hide_audio_player', nextState ? 'true' : 'false');
+    }
+    if (onToggleHideExternal) {
+      onToggleHideExternal();
+    }
+  };
 
   const handleTogglePlay = () => {
     sound.playSelect();
@@ -45,10 +73,45 @@ export const BackgroundAudioPlayer: React.FC = () => {
     bgMusic.removeCustomAudio();
   };
 
+  const isHiddenEffective = isHiddenExternal !== undefined ? isHiddenExternal : isCollapsed;
+
+  // Render Mini Compact Pill when Hidden / Collapsed
+  if (isHiddenEffective) {
+    return (
+      <div className="w-full flex justify-center my-1 z-20">
+        <button
+          onClick={toggleCollapse}
+          title="Show Music Player"
+          className="px-3.5 py-1.5 bg-slate-950/70 hover:bg-slate-900 border border-amber-500/40 hover:border-amber-400 rounded-full text-xs font-mono text-slate-200 flex items-center space-x-2 shadow-xl backdrop-blur-md transition-all hover:scale-105 group"
+        >
+          <div
+            className={`w-5 h-5 rounded-full flex items-center justify-center ${
+              isPlaying ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+            }`}
+          >
+            {isPlaying ? (
+              <Music size={12} className="animate-pulse" />
+            ) : (
+              <Disc size={12} />
+            )}
+          </div>
+          <span className="font-bold text-[11px]">
+            {isPlaying ? 'Music On' : 'Music Off'}
+          </span>
+          <span className="text-[10px] text-amber-400 font-semibold group-hover:underline flex items-center space-x-1">
+            <span>• Show Player</span>
+            <ChevronUp size={12} />
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  // Expanded Full Player Controls
   return (
     <div className="w-full max-w-lg mx-auto bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-2xl p-2.5 shadow-xl text-[var(--text-main)] transition-all my-1.5">
       <div className="flex flex-col space-y-2">
-        {/* Upper Row: Status, Title, Upload & Play Controls */}
+        {/* Upper Row: Status, Title, Upload, Play & Hide Controls */}
         <div className="flex items-center justify-between space-x-3">
           {/* Audio Track Info & Equalizer */}
           <div className="flex items-center space-x-2.5 min-w-0 flex-1">
@@ -86,7 +149,7 @@ export const BackgroundAudioPlayer: React.FC = () => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center space-x-2 shrink-0">
+          <div className="flex items-center space-x-1.5 shrink-0">
             {/* Hidden File Input */}
             <input
               type="file"
@@ -99,18 +162,18 @@ export const BackgroundAudioPlayer: React.FC = () => {
             {/* Upload Custom Music File Button */}
             <button
               onClick={() => fileInputRef.current?.click()}
-              title="Upload your custom MP3 / audio file"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center space-x-1"
+              title="Upload custom audio file"
+              className="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center space-x-1"
             >
               <Upload size={14} className="text-[var(--p1-color)]" />
-              <span className="hidden sm:inline">Upload Song</span>
+              <span className="hidden sm:inline">Upload</span>
             </button>
 
             {/* Remove Custom Song Button */}
             {customFileName && (
               <button
                 onClick={handleRemoveCustomAudio}
-                title="Remove custom song & restore traditional sound"
+                title="Remove custom song & restore default"
                 className="p-1.5 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-500/30 text-red-400 transition-all"
               >
                 <Trash2 size={14} />
@@ -128,6 +191,16 @@ export const BackgroundAudioPlayer: React.FC = () => {
               }`}
             >
               {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
+            </button>
+
+            {/* Hide Player Button to expand game size */}
+            <button
+              onClick={toggleCollapse}
+              title="Hide player on screen to maximize game size"
+              className="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-amber-400 border border-white/10 transition-all flex items-center space-x-1 text-xs font-mono font-bold"
+            >
+              <EyeOff size={14} />
+              <span className="hidden sm:inline">Hide</span>
             </button>
           </div>
         </div>

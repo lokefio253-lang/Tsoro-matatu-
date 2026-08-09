@@ -1,6 +1,6 @@
 export type Player = 'P1' | 'P2';
-export type GameMode = 'pvp' | 'ai';
-export type AIDifficulty = 'easy' | 'medium' | 'master';
+export type GameMode = 'pvp' | 'ai' | 'campaign';
+export type AIDifficulty = 'easy' | 'medium' | 'hard' | 'master';
 export type GamePhase = 'drop' | 'slide' | 'gameover';
 export type ThemeId = 'great-zimbabwe' | 'zambezi-sunset' | 'matobo-granite';
 export type AvatarId = 'crown' | 'shield' | 'flame' | 'sun' | 'gem' | 'bird' | 'swords' | 'bot';

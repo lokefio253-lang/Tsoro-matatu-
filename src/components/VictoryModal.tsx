@@ -11,6 +11,7 @@ interface VictoryModalProps {
   p2Name: string;
   isOpen: boolean;
   onPlayAgain: () => void;
+  onNextLevel?: () => void;
 }
 
 export const VictoryModal: React.FC<VictoryModalProps> = ({
@@ -21,6 +22,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   p2Name,
   isOpen,
   onPlayAgain,
+  onNextLevel,
 }) => {
   if (!isOpen || !winner) return null;
 
@@ -92,23 +94,39 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           <div>
             <div className="text-slate-500 text-[10px]">GAME MODE</div>
             <div className="font-bold text-[var(--p1-color)] text-base uppercase">
-              {mode === 'ai' ? 'Vs Computer' : '2-Player'}
+              {mode === 'campaign' ? 'Campaign' : mode === 'ai' ? 'Vs Computer' : '2-Player'}
             </div>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <button
-          onClick={() => {
-            sound.playSelect();
-            triggerHaptic(20);
-            onPlayAgain();
-          }}
-          className="w-full py-3.5 bg-gradient-to-r from-[var(--p1-color)] to-amber-500 hover:brightness-110 text-slate-950 font-black rounded-2xl transition-all shadow-lg flex items-center justify-center space-x-2 text-xs uppercase tracking-wider"
-        >
-          <RotateCcw size={16} />
-          <span>Play Again</span>
-        </button>
+        <div className="space-y-2">
+          {onNextLevel && isP1Win && (
+            <button
+              onClick={() => {
+                sound.playSelect();
+                triggerHaptic(20);
+                onNextLevel();
+              }}
+              className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 text-slate-950 font-black rounded-2xl transition-all shadow-lg flex items-center justify-center space-x-2 text-xs uppercase tracking-wider animate-bounce"
+            >
+              <Sparkles size={16} />
+              <span>Proceed to Next Level</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => {
+              sound.playSelect();
+              triggerHaptic(20);
+              onPlayAgain();
+            }}
+            className="w-full py-3.5 bg-gradient-to-r from-[var(--p1-color)] to-amber-500 hover:brightness-110 text-slate-950 font-black rounded-2xl transition-all shadow-lg flex items-center justify-center space-x-2 text-xs uppercase tracking-wider"
+          >
+            <RotateCcw size={16} />
+            <span>Play Again</span>
+          </button>
+        </div>
       </div>
     </div>
   );

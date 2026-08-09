@@ -1,6 +1,8 @@
 import React from 'react';
-import { HelpCircle, X, CheckCircle } from 'lucide-react';
+import { HelpCircle, X, CheckCircle, MapPin } from 'lucide-react';
 import { sound } from '../utils/audio';
+import { GAME_LEVELS } from '../utils/gameLevels';
+import { BoardDiagramPreview } from './BoardDiagramPreview';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -12,9 +14,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg max-h-[85vh] overflow-y-auto bg-[var(--bg-secondary)] border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5 text-[var(--text-main)] scrollbar-thin">
+      <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto bg-[var(--bg-secondary)] border border-amber-500/30 rounded-3xl p-6 shadow-2xl space-y-5 text-[var(--text-main)] scrollbar-thin">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 sticky top-0 bg-[var(--bg-secondary)] z-10">
+        <div className="flex items-center justify-between border-b border-white/10 pb-4 sticky top-0 bg-[var(--bg-secondary)] z-20">
           <div className="flex items-center space-x-2">
             <HelpCircle className="text-[var(--p1-color)]" size={22} />
             <h2 className="text-lg font-bold tracking-wide">How to Play Tsoro Yematatu</h2>
@@ -36,7 +38,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             Cultural History & Origin
           </h3>
           <p className="text-slate-300">
-            <strong>Tsoro Yematatu</strong> is a traditional 2-player alignment strategy game played by the Shona people of Zimbabwe. Played on a triangular board with 7 intersections, it demands tactical spatial control and foresight.
+            <strong>Tsoro Yematatu</strong> is a traditional 2-player alignment strategy game played by the Shona people of Zimbabwe. Played on geometric board layouts with connecting intersections, it demands tactical spatial control and foresight.
           </p>
         </div>
 
@@ -52,7 +54,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <span>1. Drop Phase (Placement)</span>
             </div>
             <p className="text-slate-300 pl-6">
-              Each player starts off-board with 3 stone counters. Taking turns, players place 1 counter on any empty intersection node. If a player forms a <strong>3-in-a-row</strong> during placement, they win instantly!
+              Each player starts off-board with stone counters. Taking turns, players place 1 counter on any empty intersection node. If a player forms a <strong>3-in-a-row</strong> during placement, they win instantly!
             </p>
           </div>
 
@@ -62,7 +64,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <span>2. Slide Phase (Movement)</span>
             </div>
             <p className="text-slate-300 pl-6">
-              Once all 6 counters are placed on the board, players take turns selecting one of their counters and sliding it into an <strong>adjacent connected empty node</strong> along the connecting lines.
+              Once all counters are placed on the board, players take turns selecting one of their counters and sliding it into an <strong>adjacent connected empty node</strong> along connecting lines.
             </p>
           </div>
 
@@ -72,7 +74,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <span>3. Victory Lines (3 in a Row)</span>
             </div>
             <p className="text-slate-300 pl-6">
-              A player wins by forming 3 counters in a straight line along any of the 6 valid board alignments (the 3 vertical/diagonal spines, the 2 horizontal rows, or the apex loop).
+              A player wins by forming 3 counters in a straight line along any of the valid board alignments.
             </p>
           </div>
         </div>
@@ -83,10 +85,29 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             Pro Strategy Tips
           </h3>
           <ul className="list-disc list-inside text-slate-300 space-y-1">
-            <li>Control <strong>Node 2 (Middle-Center)</strong> early — it offers 4 key connections!</li>
-            <li>Node 0 (Apex) connects to 5 nodes, making it a pivotal pivot point.</li>
+            <li>Control high-connection central nodes early on each level layout!</li>
             <li>Set up dual threats in the drop phase to force your opponent to block.</li>
+            <li>In slide phase, trap opponent pieces so they have zero legal slide moves.</li>
           </ul>
+        </div>
+
+        {/* All 10 Board Layout Diagrams Section */}
+        <div className="space-y-3 pt-2">
+          <div className="flex items-center space-x-2">
+            <MapPin size={18} className="text-amber-400" />
+            <h3 className="font-extrabold text-amber-400 uppercase tracking-wider text-xs font-mono">
+              All 10 Campaign Board Layout Diagrams
+            </h3>
+          </div>
+          <p className="text-xs text-slate-300 font-sans">
+            Explore the unique geometry and intersection nodes for all 10 Zimbabwean landmark levels:
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            {GAME_LEVELS.map((level) => (
+              <BoardDiagramPreview key={level.levelNumber} levelNumber={level.levelNumber} />
+            ))}
+          </div>
         </div>
 
         <button
@@ -94,7 +115,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             sound.playSelect();
             onClose();
           }}
-          className="w-full py-3 bg-[var(--p1-color)] hover:bg-amber-400 text-slate-950 font-black rounded-2xl transition-all uppercase tracking-wider text-xs"
+          className="w-full py-3 bg-[var(--p1-color)] hover:bg-amber-400 text-slate-950 font-black rounded-2xl transition-all uppercase tracking-wider text-xs shadow-lg"
         >
           Got It, Let's Play!
         </button>
@@ -102,3 +123,4 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
     </div>
   );
 };
+

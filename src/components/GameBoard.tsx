@@ -1,22 +1,23 @@
 import React, { useRef } from 'react';
 import { GamePhase, NodeOwner, Player } from '../types';
-import { BOARD_NODES, CONNECTIONS } from '../utils/gameConstants';
+import { LevelBoard } from '../utils/boardLayouts';
 
 interface GameBoardProps {
+  boardConfig: LevelBoard;
   board: NodeOwner[];
   phase: GamePhase;
   turn: Player;
   selectedNode: number | null;
   validTargets: number[];
-  winningLine: [number, number, number] | null;
+  winningLine: number[] | null;
   isAiThinking: boolean;
   lightingMode?: 'sunset' | 'night';
   onNodeClick: (nodeIndex: number) => void;
 }
 
 export const GameBoard: React.FC<GameBoardProps> = ({
+  boardConfig,
   board,
-  phase,
   selectedNode,
   validTargets,
   winningLine,
@@ -41,15 +42,22 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto aspect-[4/4.8] relative flex items-center justify-center bg-transparent select-none touch-none my-1">
+    <div className="w-full max-w-lg mx-auto aspect-[4/4.8] relative flex flex-col items-center justify-center bg-slate-950/20 border border-amber-500/20 rounded-3xl p-3 shadow-xl select-none touch-none my-1 backdrop-blur-[2px]">
+      {/* Dynamic Diagram Header Badge */}
+      <div className="w-full flex items-center justify-between px-3 py-1 mb-1 text-xs font-mono font-bold text-amber-400">
+        <span className="truncate">{boardConfig.name}</span>
+        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[10px]">
+          {boardConfig.totalPoints} Nodes • {boardConfig.piecesPerPlayer} Pieces/Player
+        </span>
+      </div>
+
       {/* SVG Canvas Engine */}
       <svg
         viewBox="0 0 400 480"
-        className="w-full h-full drop-shadow-2xl"
+        className="w-full h-full drop-shadow-2xl overflow-visible"
         style={{ touchAction: 'manipulation' }}
       >
         <defs>
-          {/* Defs for gradients & filters */}
           {/* Gold Piece Gradient */}
           <radialGradient id="p1Gradient" cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#FFF176" />
@@ -64,7 +72,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             <stop offset="100%" stopColor="#004D4D" />
           </radialGradient>
 
-          {/* Stone Node Socket Gradient - Translucent Glass Stone */}
+          {/* Stone Node Socket Gradient */}
           <radialGradient id="nodeGradient" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor={lightingMode === 'night' ? 'rgba(30, 27, 75, 0.9)' : 'rgba(30, 41, 59, 0.85)'} />
             <stop offset="100%" stopColor={lightingMode === 'night' ? 'rgba(15, 23, 42, 0.98)' : 'rgba(15, 23, 42, 0.95)'} />
@@ -82,30 +90,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           </filter>
         </defs>
 
-        {/* Board Outer Outer Dark Shadow Outline Line */}
-        <path
-          d="M 200 60 L 350 390 L 50 390 Z"
-          fill="rgba(15, 23, 42, 0.15)"
-          stroke="#000000"
-          strokeWidth="12"
-          strokeLinejoin="round"
-          className="opacity-70"
-        />
+        {/* Dynamic Board Connection Lines */}
+        {boardConfig.lines.map(([startIdx, endIdx], idx) => {
+          const start = boardConfig.points.find((p) => p.id === startIdx);
+          const end = boardConfig.points.find((p) => p.id === endIdx);
+          if (!start || !end) return null;
 
-        {/* Board Main Triangle Frame */}
-        <path
-          d="M 200 60 L 350 390 L 50 390 Z"
-          fill="none"
-          stroke="var(--board-line)"
-          strokeWidth="7"
-          strokeLinejoin="round"
-          filter="url(#boardShadow)"
-        />
+          const isWinLine =
+            winningLine &&
+            winningLine.includes(startIdx) &&
+            winningLine.includes(endIdx);
 
-        {/* Board Connections (12 Lines with Dark Shadow Backdrop) */}
-        {CONNECTIONS.map(([startIdx, endIdx], idx) => {
-          const start = BOARD_NODES[startIdx];
-          const end = BOARD_NODES[endIdx];
           return (
             <g key={`conn-group-${idx}`}>
               {/* Line shadow casing */}
@@ -125,32 +120,41 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 y1={start.y}
                 x2={end.x}
                 y2={end.y}
-                stroke="var(--board-line)"
-                strokeWidth="5"
+                stroke={isWinLine ? '#10B981' : 'var(--board-line)'}
+                strokeWidth={isWinLine ? '7' : '5'}
                 strokeLinecap="round"
+                className="transition-all duration-300"
               />
             </g>
           );
         })}
 
         {/* Winning Beam Animation */}
-        {winningLine && (
+        {winningLine && winningLine.length >= 2 && (
           <g filter="url(#winningGlow)">
-            <line
-              x1={BOARD_NODES[winningLine[0]].x}
-              y1={BOARD_NODES[winningLine[0]].y}
-              x2={BOARD_NODES[winningLine[2]].x}
-              y2={BOARD_NODES[winningLine[2]].y}
-              stroke="#F59E0B"
-              strokeWidth="10"
-              strokeLinecap="round"
-              className="animate-pulse"
-            />
+            {winningLine.slice(0, winningLine.length - 1).map((nodeId, idx) => {
+              const start = boardConfig.points.find((p) => p.id === nodeId);
+              const end = boardConfig.points.find((p) => p.id === winningLine[idx + 1]);
+              if (!start || !end) return null;
+              return (
+                <line
+                  key={`win-beam-${idx}`}
+                  x1={start.x}
+                  y1={start.y}
+                  x2={end.x}
+                  y2={end.y}
+                  stroke="#F59E0B"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  className="animate-pulse"
+                />
+              );
+            })}
           </g>
         )}
 
-        {/* Board Nodes & Counters */}
-        {BOARD_NODES.map((node) => {
+        {/* Board Nodes & Pieces */}
+        {boardConfig.points.map((node) => {
           const owner = board[node.id];
           const isSelected = selectedNode === node.id;
           const isValidTarget = validTargets.includes(node.id);
@@ -170,11 +174,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 fill="none"
                 stroke={lightingMode === 'night' ? 'rgba(160, 220, 255, 0.9)' : 'rgba(255, 235, 150, 0.85)'}
                 strokeWidth="3"
-                className={`opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none filter ${
-                  lightingMode === 'night'
-                    ? 'drop-shadow-[0_0_10px_rgba(90,190,255,0.9)]'
-                    : 'drop-shadow-[0_0_8px_rgba(255,220,100,0.8)]'
-                }`}
+                className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
               />
 
               {/* Outer Node Socket Ring */}
@@ -183,12 +183,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 cy={node.y}
                 r="24"
                 fill="url(#nodeGradient)"
-                stroke="var(--node-border)"
+                stroke={isValidTarget ? '#10B981' : 'var(--node-border)'}
                 strokeWidth="3"
                 className="transition-all duration-200 group-hover:stroke-[var(--p1-color)] group-hover:brightness-125"
               />
 
-              {/* Node ID Badge / Dot */}
+              {/* Node ID Badge / Dot when empty */}
               {owner === null && !isValidTarget && (
                 <circle cx={node.x} cy={node.y} r="5" fill="var(--board-line)" opacity="0.6" />
               )}
@@ -201,7 +201,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     cy={node.y}
                     r="26"
                     fill="none"
-                    stroke="var(--accent)"
+                    stroke="#10B981"
                     strokeWidth="3.5"
                     strokeDasharray="6 3"
                     className="animate-spin origin-center"
@@ -211,7 +211,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     cx={node.x}
                     cy={node.y}
                     r="8"
-                    fill="var(--accent)"
+                    fill="#10B981"
                     className="animate-ping opacity-75"
                   />
                 </g>
@@ -278,7 +278,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 </g>
               )}
 
-              {/* Enlarged Invisible Touch Hit Circle (Min 64x64px hit target) */}
+              {/* Enlarged Touch Hit Target Area (Min 64x64px) */}
               <circle
                 cx={node.x}
                 cy={node.y}

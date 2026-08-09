@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Trophy, Lock, Play, ChevronRight, Clock, Sparkles } from 'lucide-react';
 import { Header } from './components/Header';
 import { StatusPanel } from './components/StatusPanel';
 import { GameBoard } from './components/GameBoard';
@@ -9,11 +10,19 @@ import { VictoryModal } from './components/VictoryModal';
 import { AvatarModal } from './components/AvatarModal';
 import { SoundModal } from './components/SoundModal';
 import { InstallModal } from './components/InstallModal';
+import { LevelModal } from './components/LevelModal';
+import { SettingsModal } from './components/SettingsModal';
 import { BackgroundAudioPlayer } from './components/BackgroundAudioPlayer';
 import { RainOverlay } from './components/RainOverlay';
 import illustratedBg from './assets/images/zimbabwe_illustrated_savanna_1786213026154.jpg';
 import aerialBg from './assets/images/great_zimbabwe_aerial_bg_1786210994145.jpg';
 import valleyBg from './assets/images/zimbabwe_savanna_bg_1786209374960.jpg';
+
+const BG_ASSETS: Record<string, string> = {
+  illustrated: illustratedBg,
+  aerial: aerialBg,
+  valley: valleyBg,
+};
 import {
   AIDifficulty,
   AvatarId,
@@ -27,9 +36,16 @@ import {
   SoundPackId,
   ThemeId,
 } from './types';
-import { getAIMove } from './utils/aiEngine';
 import { sound, triggerHaptic } from './utils/audio';
-import { ADJACENCY, checkWin, getLegalSlideMoves } from './utils/gameConstants';
+import {
+  checkWinForBoard,
+  getBoardForLevel,
+  getEmptyNodesForBoard,
+  getGenericAIMove,
+  getLegalSlideMovesForBoard,
+  LevelBoard,
+} from './utils/boardLayouts';
+import { GAME_LEVELS, LevelConfig, LevelManager } from './utils/gameLevels';
 import {
   applyTheme,
   loadPlayerProfiles,
@@ -53,18 +69,24 @@ export default function App() {
   const [p1Name, setP1Name] = useState<string>(() => loadPlayerProfiles().p1Name);
   const [p2Name, setP2Name] = useState<string>(() => loadPlayerProfiles().p2Name);
 
+  // Campaign Level State
+  const [currentLevel, setCurrentLevel] = useState<LevelConfig>(() => GAME_LEVELS[0]);
+  const currentBoardConfig = getBoardForLevel(currentLevel.levelNumber);
+
   // Sound Pack State
   const [soundPack, setSoundPack] = useState<SoundPackId>(() => sound.activePack);
 
-  // Board State (7 Nodes)
-  const [board, setBoard] = useState<NodeOwner[]>([null, null, null, null, null, null, null]);
+  // Board State
+  const [board, setBoard] = useState<NodeOwner[]>(() =>
+    Array(getBoardForLevel(1).totalPoints).fill(null)
+  );
   const [p1DropsRemaining, setP1DropsRemaining] = useState<number>(3);
   const [p2DropsRemaining, setP2DropsRemaining] = useState<number>(3);
 
   // Interaction State
   const [selectedNode, setSelectedNode] = useState<number | null>(null);
   const [validTargets, setValidTargets] = useState<number[]>([]);
-  const [winningLine, setWinningLine] = useState<[number, number, number] | null>(null);
+  const [winningLine, setWinningLine] = useState<number[] | null>(null);
   const [winner, setWinner] = useState<Player | 'draw' | null>(null);
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [moveHistory, setMoveHistory] = useState<MoveRecord[]>([]);
@@ -72,6 +94,7 @@ export default function App() {
   // System & UI State
   const [stats, setStats] = useState<GameStats>(loadStats);
   const [theme, setTheme] = useState<ThemeId>(loadSavedTheme);
+  const [showMinimalUI, setShowMinimalUI] = useState<boolean>(false);
   const [backgroundStyle, setBackgroundStyle] = useState<BackgroundStyle>(() => {
     return (localStorage.getItem('tsoro_background_style') as BackgroundStyle) || 'illustrated';
   });
@@ -213,6 +236,21 @@ export default function App() {
   const [isAvatarOpen, setIsAvatarOpen] = useState<boolean>(false);
   const [isSoundOpen, setIsSoundOpen] = useState<boolean>(false);
   const [isInstallOpen, setIsInstallOpen] = useState<boolean>(false);
+  const [isLevelOpen, setIsLevelOpen] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+
+  // Campaign unlock mode
+  const [isAllLevelsUnlocked, setIsAllLevelsUnlocked] = useState<boolean>(() => {
+    return localStorage.getItem('tsoro_all_levels_unlocked') === 'true';
+  });
+
+  const toggleUnlockAllLevels = () => {
+    const nextVal = !isAllLevelsUnlocked;
+    setIsAllLevelsUnlocked(nextVal);
+    localStorage.setItem('tsoro_all_levels_unlocked', String(nextVal));
+    sound.playSelect();
+    triggerHaptic(15);
+  };
 
   // PWA Install Prompt State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -279,11 +317,13 @@ export default function App() {
     applyTheme(theme);
   }, [theme]);
 
-  // Reset / Start New Game
-  const handleResetGame = useCallback(() => {
-    setBoard([null, null, null, null, null, null, null]);
-    setP1DropsRemaining(3);
-    setP2DropsRemaining(3);
+  // Reset / Start New Game (takes optional target level for instant board re-initialization)
+  const handleResetGame = useCallback((targetLevel?: LevelConfig) => {
+    const activeLevel = targetLevel || currentLevel;
+    const cfg = getBoardForLevel(activeLevel.levelNumber);
+    setBoard(Array(cfg.totalPoints).fill(null));
+    setP1DropsRemaining(cfg.piecesPerPlayer);
+    setP2DropsRemaining(cfg.piecesPerPlayer);
     setPhase('drop');
     setTurn('P1');
     setSelectedNode(null);
@@ -293,12 +333,20 @@ export default function App() {
     setIsAiThinking(false);
     setMoveHistory([]);
     setIsVictoryOpen(false);
-  }, []);
+  }, [currentLevel]);
 
   // Handle Mode Change
   const handleSelectMode = (newMode: GameMode) => {
     setMode(newMode);
     handleResetGame();
+  };
+
+  // Handle Campaign Level Selection
+  const handleSelectLevel = (level: LevelConfig) => {
+    setCurrentLevel(level);
+    setMode('campaign');
+    setAiDifficulty(level.aiDifficulty);
+    handleResetGame(level);
   };
 
   // Handle Theme Selection
@@ -315,7 +363,7 @@ export default function App() {
 
   // Declare Victory Helper
   const declareWinner = useCallback(
-    (winningPlayer: Player | 'draw', winLine: [number, number, number] | null) => {
+    (winningPlayer: Player | 'draw', winLine: number[] | null) => {
       setWinningLine(winLine);
       setWinner(winningPlayer);
       setPhase('gameover');
@@ -324,11 +372,16 @@ export default function App() {
       sound.playVictory();
       triggerHaptic([100, 50, 100, 50, 200]);
 
+      // If P1 wins in campaign mode or against AI, unlock next campaign level
+      if (winningPlayer === 'P1') {
+        LevelManager.unlockNextLevel(currentLevel.levelNumber);
+      }
+
       // Record to LocalStorage
       const updatedStats = recordGameResult(winningPlayer, mode);
       setStats(updatedStats);
     },
-    [mode]
+    [mode, currentLevel]
   );
 
   // Core Node Click Handler
@@ -369,13 +422,13 @@ export default function App() {
       ]);
 
       // Check Win Condition Immediately
-      const win = checkWin(nextBoard, turn);
+      const win = checkWinForBoard(nextBoard, turn, currentBoardConfig.winningLines);
       if (win) {
         declareWinner(turn, win);
         return;
       }
 
-      // Transition to Slide Phase if all 6 pieces placed
+      // Transition to Slide Phase if all pieces placed
       if (nextP1Drops === 0 && nextP2Drops === 0) {
         setPhase('slide');
       }
@@ -396,7 +449,7 @@ export default function App() {
           triggerHaptic(15);
 
           // Find connected empty adjacent target nodes
-          const emptyNeighbors = (ADJACENCY[nodeIndex] || []).filter(
+          const emptyNeighbors = (currentBoardConfig.adjacency[nodeIndex] || []).filter(
             adj => board[adj] === null
           );
           setValidTargets(emptyNeighbors);
@@ -421,7 +474,7 @@ export default function App() {
         sound.playSelect();
         triggerHaptic(15);
 
-        const emptyNeighbors = (ADJACENCY[nodeIndex] || []).filter(
+        const emptyNeighbors = (currentBoardConfig.adjacency[nodeIndex] || []).filter(
           adj => board[adj] === null
         );
         setValidTargets(emptyNeighbors);
@@ -455,7 +508,7 @@ export default function App() {
         ]);
 
         // Check Win Condition
-        const win = checkWin(nextBoard, turn);
+        const win = checkWinForBoard(nextBoard, turn, currentBoardConfig.winningLines);
         if (win) {
           declareWinner(turn, win);
           return;
@@ -466,7 +519,7 @@ export default function App() {
         setTurn(nextTurn);
 
         // Check if next player is trapped (0 legal moves)
-        const nextPlayerMoves = getLegalSlideMoves(nextBoard, nextTurn);
+        const nextPlayerMoves = getLegalSlideMovesForBoard(nextBoard, nextTurn, currentBoardConfig.adjacency);
         if (nextPlayerMoves.length === 0) {
           // Player trapped! Current player wins!
           declareWinner(turn, null);
@@ -484,11 +537,11 @@ export default function App() {
 
   // AI Turn Execution
   useEffect(() => {
-    if (mode === 'ai' && turn === 'P2' && phase !== 'gameover') {
+    if ((mode === 'ai' || mode === 'campaign') && turn === 'P2' && phase !== 'gameover') {
       setIsAiThinking(true);
 
       const timer = setTimeout(() => {
-        const aiDecision = getAIMove(board, phase, aiDifficulty, 'P2');
+        const aiDecision = getGenericAIMove(board, phase, aiDifficulty, currentBoardConfig, 'P2');
 
         if (!aiDecision) {
           // AI trapped! P1 wins!
@@ -508,7 +561,7 @@ export default function App() {
           const nextP2Drops = p2DropsRemaining - 1;
           setP2DropsRemaining(nextP2Drops);
 
-          const win = checkWin(nextBoard, 'P2');
+          const win = checkWinForBoard(nextBoard, 'P2', currentBoardConfig.winningLines);
           if (win) {
             declareWinner('P2', win);
             setIsAiThinking(false);
@@ -530,7 +583,7 @@ export default function App() {
           sound.playDrop();
           triggerHaptic(20);
 
-          const win = checkWin(nextBoard, 'P2');
+          const win = checkWinForBoard(nextBoard, 'P2', currentBoardConfig.winningLines);
           if (win) {
             declareWinner('P2', win);
             setIsAiThinking(false);
@@ -538,7 +591,7 @@ export default function App() {
           }
 
           // Check if human P1 trapped
-          const p1Moves = getLegalSlideMoves(nextBoard, 'P1');
+          const p1Moves = getLegalSlideMovesForBoard(nextBoard, 'P1', currentBoardConfig.adjacency);
           if (p1Moves.length === 0) {
             declareWinner('P2', null);
             setIsAiThinking(false);
@@ -552,22 +605,21 @@ export default function App() {
 
       return () => clearTimeout(timer);
     }
-  }, [mode, turn, phase, board, aiDifficulty, p1DropsRemaining, p2DropsRemaining, declareWinner]);
+  }, [mode, turn, phase, board, aiDifficulty, p1DropsRemaining, p2DropsRemaining, currentBoardConfig, declareWinner]);
 
   const currentBgImage =
-    backgroundStyle === 'illustrated'
-      ? illustratedBg
-      : backgroundStyle === 'valley'
-      ? valleyBg
-      : aerialBg;
+    currentLevel.bgImageUrl ||
+    BG_ASSETS[backgroundStyle] ||
+    illustratedBg;
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-primary)] text-[var(--text-main)] transition-colors duration-500 font-sans p-4 flex flex-col justify-between selection:bg-[var(--p1-color)] selection:text-slate-950 overflow-x-hidden">
       {/* Great Zimbabwe Savanna Panoramic Background Backdrop */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <img
-          src={currentBgImage}
-          alt="Great Zimbabwe Savanna Background"
+          key={currentLevel.bgImageUrl || currentBgImage}
+          src={currentLevel.bgImageUrl || currentBgImage}
+          alt={`${currentLevel.title} Background`}
           referrerPolicy="no-referrer"
           className={`w-full h-full object-cover object-center transition-all duration-1000 ${
             lightingMode === 'night'
@@ -579,8 +631,8 @@ export default function App() {
         <div
           className={`absolute inset-0 transition-all duration-1000 ${
             lightingMode === 'night'
-              ? 'bg-gradient-to-b from-slate-950/70 via-indigo-950/20 to-slate-950/80'
-              : 'bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/50'
+              ? 'bg-gradient-to-b from-slate-950/60 via-indigo-950/10 to-slate-950/70'
+              : 'bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/30'
           }`}
         />
       </div>
@@ -594,20 +646,13 @@ export default function App() {
         <div>
         <Header
           isMuted={isMuted}
-          lightingMode={lightingMode}
-          isRaining={isRaining}
-          isWindy={isWindy}
+          showMinimalUI={showMinimalUI}
+          onToggleMinimalUI={() => setShowMinimalUI(!showMinimalUI)}
           onToggleMute={() => setIsMuted(sound.toggleMute())}
-          onToggleLighting={toggleLightingMode}
-          onToggleRain={toggleRainMode}
-          onToggleWind={toggleWindMode}
-          onTriggerShonaBanner={() => triggerShonaBanner()}
-          onOpenSoundPack={() => setIsSoundOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenStats={() => setIsStatsOpen(true)}
-          onOpenTheme={() => setIsThemeOpen(true)}
           onOpenHelp={() => setIsHelpOpen(true)}
-          onOpenInstallModal={() => setIsInstallOpen(true)}
-          onResetGame={handleResetGame}
+          onResetGame={() => handleResetGame()}
         />
 
         {/* Shona Parent Callout Quote Banner */}
@@ -635,6 +680,66 @@ export default function App() {
           </div>
         )}
 
+        {/* Campaign Level Selector Carousel & Active Level Banner */}
+        {!showMinimalUI && (
+          <div className="w-full max-w-lg mx-auto px-3 mb-2 space-y-2">
+            {/* Level Carousel Bar */}
+            <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
+              {GAME_LEVELS.map((lvl) => {
+                const maxUnlocked = isAllLevelsUnlocked ? 6 : LevelManager.getCompletedLevel();
+                const isUnlocked = isAllLevelsUnlocked || lvl.levelNumber <= maxUnlocked;
+                const isActive = lvl.levelNumber === currentLevel.levelNumber;
+
+                return (
+                  <button
+                    key={lvl.levelNumber}
+                    disabled={!isUnlocked}
+                    onClick={() => handleSelectLevel(lvl)}
+                    className={`flex-shrink-0 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                      isActive
+                        ? 'bg-amber-500/25 border-amber-400 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)] font-mono scale-105'
+                        : isUnlocked
+                        ? 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 font-mono'
+                        : 'bg-slate-950/40 border-slate-900 text-slate-600 cursor-not-allowed font-mono'
+                    }`}
+                  >
+                    {isUnlocked ? (
+                      <Trophy size={13} className={isActive ? 'text-amber-400' : 'text-slate-400'} />
+                    ) : (
+                      <Lock size={13} className="text-slate-600" />
+                    )}
+                    <span>Lvl {lvl.levelNumber}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Zimbabwean Landmark Info Banner */}
+            <div className="bg-amber-950/40 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3 flex flex-col space-y-1.5 text-slate-100 shadow-xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black font-mono uppercase">
+                    Level {currentLevel.levelNumber} Landmark
+                  </span>
+                  <h2 className="text-xs sm:text-sm font-black text-amber-300 font-sans flex items-center gap-1">
+                    <span>📍</span>
+                    <span>{currentLevel.landmark}</span>
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setIsLevelOpen(true)}
+                  className="px-2 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold font-mono transition-all"
+                >
+                  Change Level
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-200 font-medium leading-relaxed">
+                {currentLevel.storySnippet}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Status & Mode Panel */}
         <StatusPanel
           mode={mode}
@@ -648,14 +753,19 @@ export default function App() {
           p1Name={p1Name}
           p2Name={p2Name}
           isAiThinking={isAiThinking}
+          currentLevelNumber={currentLevel.levelNumber}
+          currentLevelTitle={currentLevel.title}
           onSelectMode={handleSelectMode}
           onSelectDifficulty={setAiDifficulty}
           onOpenAvatarModal={() => setIsAvatarOpen(true)}
+          onOpenLevelModal={() => setIsLevelOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
         />
 
         {/* SVG Game Canvas */}
         <main className="w-full flex items-center justify-center">
           <GameBoard
+            boardConfig={currentBoardConfig}
             board={board}
             phase={phase}
             turn={turn}
@@ -705,6 +815,11 @@ export default function App() {
         p2Name={p2Name}
         isOpen={isVictoryOpen}
         onPlayAgain={handleResetGame}
+        onNextLevel={
+          currentLevel.levelNumber < GAME_LEVELS.length
+            ? () => handleSelectLevel(GAME_LEVELS[currentLevel.levelNumber])
+            : undefined
+        }
       />
 
       <AvatarModal
@@ -732,6 +847,47 @@ export default function App() {
         deferredPrompt={deferredPrompt}
         onInstallClick={handleInstallClick}
         isStandalone={isStandalone}
+      />
+
+      <LevelModal
+        isOpen={isLevelOpen}
+        onClose={() => setIsLevelOpen(false)}
+        currentLevelNumber={currentLevel.levelNumber}
+        isAllLevelsUnlocked={isAllLevelsUnlocked}
+        onToggleUnlockAllLevels={toggleUnlockAllLevels}
+        onSelectLevel={handleSelectLevel}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        isMuted={isMuted}
+        soundPack={soundPack}
+        onToggleMute={() => setIsMuted(sound.toggleMute())}
+        onSelectSoundPack={handleSelectSoundPack}
+        lightingMode={lightingMode}
+        isRaining={isRaining}
+        isWindy={isWindy}
+        onToggleLighting={toggleLightingMode}
+        onToggleRain={toggleRainMode}
+        onToggleWind={toggleWindMode}
+        onTriggerShonaBanner={() => triggerShonaBanner()}
+        showMinimalUI={showMinimalUI}
+        onToggleMinimalUI={() => setShowMinimalUI(!showMinimalUI)}
+        theme={theme}
+        onSelectTheme={handleSelectTheme}
+        aiDifficulty={aiDifficulty}
+        onChangeAIDifficulty={setAiDifficulty}
+        isAllLevelsUnlocked={isAllLevelsUnlocked}
+        onToggleUnlockAllLevels={toggleUnlockAllLevels}
+        p1Name={p1Name}
+        p2Name={p2Name}
+        p1Avatar={p1Avatar}
+        p2Avatar={p2Avatar}
+        onChangeName={handleChangeName}
+        onOpenAvatarModal={() => setIsAvatarOpen(true)}
+        onOpenInstallModal={() => setIsInstallOpen(true)}
+        onResetStats={handleResetStats}
       />
     </div>
   );

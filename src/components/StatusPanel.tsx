@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, Bot, Sparkles, Settings2 } from 'lucide-react';
+import { User, Bot, Sparkles, Settings, Trophy } from 'lucide-react';
 import { AIDifficulty, AvatarId, GameMode, GamePhase, Player } from '../types';
 import { sound, triggerHaptic } from '../utils/audio';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -16,9 +16,13 @@ interface StatusPanelProps {
   p1Name: string;
   p2Name: string;
   isAiThinking: boolean;
+  currentLevelNumber?: number;
+  currentLevelTitle?: string;
   onSelectMode: (mode: GameMode) => void;
   onSelectDifficulty: (diff: AIDifficulty) => void;
   onOpenAvatarModal: () => void;
+  onOpenLevelModal?: () => void;
+  onOpenSettings?: () => void;
 }
 
 export const StatusPanel: React.FC<StatusPanelProps> = ({
@@ -33,18 +37,22 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   p1Name,
   p2Name,
   isAiThinking,
+  currentLevelNumber = 1,
+  currentLevelTitle,
   onSelectMode,
   onSelectDifficulty,
   onOpenAvatarModal,
+  onOpenLevelModal,
+  onOpenSettings,
 }) => {
   const isP1Turn = turn === 'P1';
 
   const name1 = p1Name || 'Player 1';
-  const name2 = p2Name || (mode === 'ai' ? 'Computer' : 'Player 2');
+  const name2 = p2Name || (mode === 'pvp' ? 'Player 2' : 'Computer');
 
   return (
-    <div className="w-full max-w-lg mx-auto bg-slate-950/60 backdrop-blur-md rounded-2xl p-2.5 shadow-xl border border-white/10 space-y-2.5 mb-2">
-      {/* Top Bar: Mode Switcher & AI Difficulty & Avatar Customizer */}
+    <div className="w-full max-w-lg mx-auto bg-slate-950/30 backdrop-blur-xs rounded-2xl p-2.5 shadow-xl border border-white/10 space-y-2.5 mb-2">
+      {/* Top Bar: Mode Switcher & AI Difficulty & Avatar Customizer & Campaign */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2.5">
         {/* Mode Toggle */}
         <div className="flex items-center bg-slate-900/80 rounded-xl p-1 border border-white/5 text-xs font-medium">
@@ -56,14 +64,14 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                 onSelectMode('pvp');
               }
             }}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-lg transition-all ${
               mode === 'pvp'
                 ? 'bg-slate-700 text-white shadow-sm font-semibold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <User size={14} />
-            <span>2-Player</span>
+            <span>2P</span>
           </button>
           <button
             onClick={() => {
@@ -73,19 +81,35 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                 onSelectMode('ai');
               }
             }}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-lg transition-all ${
               mode === 'ai'
                 ? 'bg-[var(--p1-color)] text-slate-950 shadow-sm font-bold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Bot size={14} />
-            <span>Vs Computer</span>
+            <span>Vs CPU</span>
+          </button>
+          <button
+            onClick={() => {
+              sound.playSelect();
+              triggerHaptic(15);
+              onSelectMode('campaign');
+              if (onOpenLevelModal) onOpenLevelModal();
+            }}
+            className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-lg transition-all ${
+              mode === 'campaign'
+                ? 'bg-amber-500 text-slate-950 shadow-sm font-bold'
+                : 'text-amber-400/80 hover:text-amber-300'
+            }`}
+          >
+            <Trophy size={14} />
+            <span>Campaign (Lvl {currentLevelNumber})</span>
           </button>
         </div>
 
-        {/* AI Difficulty Pills (Shown if Mode === AI) & Avatar Button */}
-        <div className="flex items-center space-x-2">
+        {/* Right Action Buttons */}
+        <div className="flex items-center space-x-1.5">
           {mode === 'ai' && (
             <div className="flex items-center bg-slate-900/80 rounded-xl p-1 border border-white/5 text-[11px]">
               {(['easy', 'medium', 'master'] as AIDifficulty[]).map(diff => (
@@ -96,7 +120,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                     triggerHaptic(15);
                     onSelectDifficulty(diff);
                   }}
-                  className={`px-2 py-1 rounded-md capitalize font-mono transition-all ${
+                  className={`px-1.5 py-1 rounded-md capitalize font-mono transition-all ${
                     aiDifficulty === diff
                       ? 'bg-slate-700 text-[var(--p1-color)] font-bold'
                       : 'text-slate-400 hover:text-slate-200'
@@ -108,6 +132,21 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
             </div>
           )}
 
+          {onOpenLevelModal && (
+            <button
+              onClick={() => {
+                sound.playSelect();
+                triggerHaptic(15);
+                onOpenLevelModal();
+              }}
+              title="Select Campaign Level"
+              className="px-2 py-1.5 rounded-xl bg-slate-900/80 border border-white/10 text-amber-400 hover:bg-slate-800 transition-all flex items-center space-x-1 text-xs font-mono"
+            >
+              <Trophy size={14} />
+              <span className="font-bold">Levels</span>
+            </button>
+          )}
+
           <button
             onClick={() => {
               sound.playSelect();
@@ -117,7 +156,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
             title="Customize Avatars"
             className="p-1.5 rounded-xl bg-slate-900/80 border border-white/5 text-slate-400 hover:text-[var(--p1-color)] hover:border-white/20 transition-all flex items-center space-x-1 text-xs font-mono"
           >
-            <Settings2 size={14} />
+            <User size={14} />
             <span className="hidden sm:inline">Avatars</span>
           </button>
         </div>

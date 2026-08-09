@@ -42,18 +42,6 @@ interface Animal {
   type: 'gazelle' | 'cattle';
 }
 
-interface Villager {
-  x: number;
-  y: number;
-  startX: number;
-  targetX: number; // shelter door coordinate
-  speed: number;
-  color: string;
-  height: number;
-  runPhase: number;
-  opacity: number;
-}
-
 interface WindParticle {
   x: number;
   y: number;
@@ -148,54 +136,6 @@ export const RainOverlay: React.FC<RainOverlayProps> = ({ isRaining, isWindy, li
       },
     ];
 
-    // Initialize Villagers / Humans
-    const villagers: Villager[] = [
-      {
-        x: width * 0.22,
-        y: height * 0.8,
-        startX: width * 0.22,
-        targetX: width * 0.15, // Doorway 1
-        speed: 3.8,
-        color: '#f59e0b', // Amber tunic
-        height: 22,
-        runPhase: 0,
-        opacity: 1,
-      },
-      {
-        x: width * 0.45,
-        y: height * 0.82,
-        startX: width * 0.45,
-        targetX: width * 0.38, // Doorway 2
-        speed: 4.2,
-        color: '#ef4444', // Red tunic
-        height: 24,
-        runPhase: 1.2,
-        opacity: 1,
-      },
-      {
-        x: width * 0.68,
-        y: height * 0.84,
-        startX: width * 0.68,
-        targetX: width * 0.78, // Doorway 3
-        speed: 3.5,
-        color: '#10b981', // Emerald tunic
-        height: 20,
-        runPhase: 2.4,
-        opacity: 1,
-      },
-      {
-        x: width * 0.85,
-        y: height * 0.86,
-        startX: width * 0.85,
-        targetX: width * 0.78, // Doorway 3
-        speed: 4.0,
-        color: '#3b82f6', // Blue tunic
-        height: 23,
-        runPhase: 3.6,
-        opacity: 1,
-      },
-    ];
-
     // Initialize Wind Particles (Flying leaves, grass, dust, & twigs)
     const windParticles: WindParticle[] = [];
     const particleColors = ['#84cc16', '#eab308', '#d97706', '#a16207', '#cbd5e1', '#f59e0b'];
@@ -221,90 +161,6 @@ export const RainOverlay: React.FC<RainOverlayProps> = ({ isRaining, isWindy, li
       ctx.clearRect(0, 0, width, height);
 
       frameCount++;
-
-      const isSeekingCover = isRaining || lightingMode === 'night' || isWindy;
-
-      // 1. Draw & Update Villagers / Humans (Running inside huts when raining/night/windy)
-      for (let i = 0; i < villagers.length; i++) {
-        const v = villagers[i];
-
-        if (isSeekingCover) {
-          // Move towards target hut door
-          const dx = v.targetX - v.x;
-          if (Math.abs(dx) > 4) {
-            v.x += Math.sign(dx) * v.speed;
-            v.runPhase += 0.35; // Fast leg movement
-          } else {
-            // Reached door -> go inside hut!
-            if (v.opacity > 0) {
-              v.opacity -= 0.08;
-            }
-          }
-        } else {
-          // Clear Day: Come back outside and stroll
-          if (v.opacity < 1) {
-            v.opacity += 0.05;
-          }
-          const dx = v.startX - v.x;
-          if (Math.abs(dx) > 3) {
-            v.x += Math.sign(dx) * (v.speed * 0.4);
-            v.runPhase += 0.15; // Gentle walk
-          } else {
-            // Gentle idle sway
-            v.x += Math.sin(frameCount * 0.05 + i) * 0.3;
-          }
-        }
-
-        // Draw Villager if visible
-        if (v.opacity > 0.01) {
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, Math.min(1, v.opacity));
-          ctx.translate(v.x, v.y);
-
-          // Shadow
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 8, 3, 0, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(0,0,0,0.3)';
-          ctx.fill();
-
-          // Body/Tunic
-          ctx.beginPath();
-          ctx.moveTo(-v.height * 0.25, 0);
-          ctx.lineTo(-v.height * 0.15, -v.height * 0.65);
-          ctx.lineTo(v.height * 0.15, -v.height * 0.65);
-          ctx.lineTo(v.height * 0.25, 0);
-          ctx.closePath();
-          ctx.fillStyle = v.color;
-          ctx.fill();
-
-          // Head
-          ctx.beginPath();
-          ctx.arc(0, -v.height * 0.82, v.height * 0.18, 0, Math.PI * 2);
-          ctx.fillStyle = '#451a03'; // Skin tone
-          ctx.fill();
-
-          // Running legs
-          const legAngle = Math.sin(v.runPhase) * (isSeekingCover ? 0.7 : 0.3);
-          ctx.strokeStyle = '#451a03';
-          ctx.lineWidth = 2;
-
-          ctx.beginPath();
-          ctx.moveTo(-v.height * 0.1, 0);
-          ctx.lineTo(-v.height * 0.1 + Math.sin(legAngle) * 8, 8);
-          ctx.moveTo(v.height * 0.1, 0);
-          ctx.lineTo(v.height * 0.1 - Math.sin(legAngle) * 8, 8);
-          ctx.stroke();
-
-          // Running posture / seeking cover indicator
-          if (isSeekingCover && v.opacity > 0.3) {
-            ctx.fillStyle = '#fef08a';
-            ctx.font = 'bold 10px sans-serif';
-            ctx.fillText('🏃', -6, -v.height * 1.1);
-          }
-
-          ctx.restore();
-        }
-      }
 
       // 2. Wind Gusts & Flying Foliage/Leaves
       if (isWindy || isRaining) {

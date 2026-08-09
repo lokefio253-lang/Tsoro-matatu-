@@ -1,24 +1,26 @@
-const CACHE_NAME = 'tsoro-pwa-v2';
+const CACHE_NAME = 'tsoro-pwa-v3';
 
-// Essential assets to cache immediately upon service worker installation
-const STATIC_ASSETS = [
+// Essential initial assets to cache immediately
+const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/icon.svg'
 ];
 
-// Service Worker Installation: Pre-cache essential resources
+// Service Worker Installation
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
+        console.warn('Pre-cache warning:', err);
+      });
     })
   );
 });
 
-// Service Worker Activation: Clean up older cache versions
+// Service Worker Activation - Clean old cache versions
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -33,46 +35,52 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch Interceptor: Cache-First strategy with Network update fallback
+// Fetch Interceptor: Cache First Strategy with Network Fallback
 self.addEventListener('fetch', (event) => {
-  // Only intercept standard GET requests
+  // Only intercept GET requests with http/https protocols
   if (event.request.method !== 'GET') return;
+  if (!event.request.url.startsWith('http')) return;
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
-        // Fetch background update to keep cache fresh
+        // Return cached asset immediately for 100% instant offline load
+        // Silently refresh cache in background if network is available
         fetch(event.request)
           .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
+            if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
               const responseClone = networkResponse.clone();
               caches.open(CACHE_NAME).then((cache) => {
-                cache.put(event.request, responseClone);
+                cache.put(event.request, responseClone).catch(() => {});
               });
             }
           })
           .catch(() => {
-            // Ignore background fetch error when offline
+            // Ignore offline network errors when returning cached content
           });
 
         return cachedResponse;
       }
 
-      // If not in cache, request from network and store in cache
+      // Asset not in cache yet: Fetch from network and save to offline cache
       return fetch(event.request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
             const responseClone = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone);
+              cache.put(event.request, responseClone).catch(() => {});
             });
           }
           return networkResponse;
         })
         .catch(() => {
-          // If offline and request is HTML/navigation, serve cached index.html
-          if (event.request.headers.get('accept')?.includes('text/html') || event.request.mode === 'navigate') {
-            return caches.match('/') || caches.match('/index.html');
+          // Network failed (Device is Offline)
+          // For HTML or page navigation requests, return cached /index.html
+          if (
+            event.request.mode === 'navigate' ||
+            event.request.headers.get('accept')?.includes('text/html')
+          ) {
+            return caches.match('/index.html') || caches.match('/');
           }
         });
     })

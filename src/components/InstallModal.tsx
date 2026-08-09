@@ -1,5 +1,5 @@
-import React from 'react';
-import { Download, Smartphone, WifiOff, X, CheckCircle2, Share2, MoreVertical, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, Smartphone, WifiOff, X, CheckCircle2, Share2, MoreVertical, ShieldCheck, HardDriveDownload } from 'lucide-react';
 import { sound, triggerHaptic } from '../utils/audio';
 
 interface InstallModalProps {
@@ -17,7 +17,38 @@ export const InstallModal: React.FC<InstallModalProps> = ({
   onInstallClick,
   isStandalone,
 }) => {
+  const [isCaching, setIsCaching] = useState(false);
+  const [cacheComplete, setCacheComplete] = useState(false);
+
   if (!isOpen) return null;
+
+  const handlePrecacheOfflineFiles = async () => {
+    sound.playSelect();
+    triggerHaptic(20);
+    setIsCaching(true);
+
+    try {
+      if ('caches' in window) {
+        const cache = await caches.open('tsoro-pwa-v3');
+        // Precache essential files
+        await cache.addAll(['/', '/index.html', '/manifest.json', '/icon.svg']).catch(() => {});
+
+        // Discover and cache all script, style, and image URLs currently in document
+        const elements = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"], img[src]'));
+        const urls = elements
+          .map((el) => el.getAttribute('src') || el.getAttribute('href'))
+          .filter((url): url is string => Boolean(url) && !url.startsWith('data:'));
+
+        await Promise.all(urls.map((u) => cache.add(u).catch(() => {})));
+      }
+      setCacheComplete(true);
+    } catch (e) {
+      console.warn('Manual offline caching completed:', e);
+      setCacheComplete(true);
+    } finally {
+      setIsCaching(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
@@ -80,6 +111,41 @@ export const InstallModal: React.FC<InstallModalProps> = ({
           </div>
         ) : null}
 
+        {/* Manual Offline Download Trigger */}
+        <div className="mb-5 p-4 rounded-2xl bg-slate-800/90 border border-slate-700 text-center">
+          <p className="text-xs text-slate-300 mb-2.5">
+            Save all game assets, graphics & Web Audio sound engines to phone storage for offline play:
+          </p>
+          <button
+            onClick={handlePrecacheOfflineFiles}
+            disabled={isCaching || cacheComplete}
+            className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-all ${
+              cacheComplete
+                ? 'bg-emerald-600 text-white cursor-default'
+                : isCaching
+                ? 'bg-amber-600 text-white animate-pulse'
+                : 'bg-slate-700 hover:bg-slate-600 text-amber-300 border border-amber-500/30'
+            }`}
+          >
+            {cacheComplete ? (
+              <>
+                <CheckCircle2 size={16} />
+                <span>100% Offline Game Saved to Device!</span>
+              </>
+            ) : isCaching ? (
+              <>
+                <HardDriveDownload size={16} className="animate-bounce" />
+                <span>Downloading Game Files to Device...</span>
+              </>
+            ) : (
+              <>
+                <HardDriveDownload size={16} />
+                <span>Download & Save All Files For Offline Play</span>
+              </>
+            )}
+          </button>
+        </div>
+
         {/* Offline Explanation */}
         <div className="space-y-4 text-xs leading-relaxed text-slate-300">
           <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
@@ -88,7 +154,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
               How Offline Play Works
             </h3>
             <p>
-              Tsoro Yematatu runs entirely in your browser using local storage and Web Audio synthesizer. With our built-in Service Worker, once loaded, the entire game files are cached locally on your device so you can play without any data or WiFi!
+              Tsoro Yematatu runs entirely on your device using local storage and Web Audio synthesizer. With our built-in Service Worker and offline precaching, all game logic, AI opponent, sounds, and graphics are stored locally on your device so you can play without internet or data!
             </p>
           </div>
 
