@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Tsoro Yematatu - Zimbabwean Board Game</title>
+    <meta name="description" content="Traditional Zimbabwean 2-player alignment board game featuring AI opponent, Web Audio API sound effects, theme customizer, stats tracking, touch optimizations, and PWA offline capabilities." />
+    <meta name="theme-color" content="#1E2228" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Embedded PWA Web App Manifest -->
+    <link
+      rel="manifest"
+      href="data:application/manifest+json;utf8,%7B%22name%22%3A%22Tsoro%20Yematatu%20-%20Zimbabwean%20Board%20Game%22%2C%22short_name%22%3A%22Tsoro%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%231E2228%22%2C%22theme_color%22%3A%22%231E2228%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%253Csvg%2520xmlns%3D%2527http%253A%252F%252Fwww.w3.org%252F2000%252Fsvg%2527%2520viewBox%3D%25270%25200%2520100%2520100%2527%253E%253Crect%2520width%3D%2527100%2527%2520height%3D%2527100%2527%2520rx%3D%252720%2527%2520fill%3D%2527%25231E2228%2527%252F%253E%253Cpath%2520d%3D%2527M50%252015%2520L85%252080%2520L15%252080%2520Z%2527%2520fill%3D%2527none%2527%2520stroke%3D%2527%2523D4AF37%2527%2520stroke-width%3D%25276%2527%252F%253E%253Ccircle%2520cx%3D%252750%2527%2520cy%3D%252715%2527%2520r%3D%25278%2527%2520fill%3D%2527%2523D4AF37%2527%252F%253E%253Ccircle%2520cx%3D%252715%2527%2520cy%3D%252780%2527%2520r%3D%25278%2527%2520fill%3D%2527%2523008080%2527%252F%253E%253Ccircle%2520cx%3D%252785%2527%2520cy%3D%252780%2527%2520r%3D%25278%2527%2520fill%3D%2527%2523D4AF37%2527%252F%253E%253C%252Fsvg%253E%22%2C%22sizes%22%3A%22192x192%20512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D"
+    />
+
+    <!-- Inline Service Worker Registration -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          const swCode = `
+            const CACHE_NAME = 'tsoro-pwa-v1';
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => self.clients.claim());
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(
+                fetch(e.request).catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          try {
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+          } catch (e) {
+            console.warn('SW registration bypassed:', e);
+          }
+        });
+      }
+    </script>
+  </head>
+  <body className="bg-[#1E2228] text-slate-100 antialiased overflow-x-hidden selection:bg-[#D4AF37] selection:text-slate-950">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

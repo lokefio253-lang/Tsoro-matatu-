@@ -1,0 +1,6 @@
+{
+  "name": "Tsoro Yematatu",
+  "description": "Traditional Zimbabwean 2-player alignment board game with AI opponent, Web Audio API sound effects, theme customizer, stats tracking, touch optimizations, and PWA capabilities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
