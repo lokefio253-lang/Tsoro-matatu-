@@ -8,6 +8,7 @@ import { HelpModal } from './components/HelpModal';
 import { VictoryModal } from './components/VictoryModal';
 import { AvatarModal } from './components/AvatarModal';
 import { SoundModal } from './components/SoundModal';
+import { InstallModal } from './components/InstallModal';
 import { BackgroundAudioPlayer } from './components/BackgroundAudioPlayer';
 import { RainOverlay } from './components/RainOverlay';
 import illustratedBg from './assets/images/zimbabwe_illustrated_savanna_1786213026154.jpg';
@@ -211,6 +212,41 @@ export default function App() {
   const [isVictoryOpen, setIsVictoryOpen] = useState<boolean>(false);
   const [isAvatarOpen, setIsAvatarOpen] = useState<boolean>(false);
   const [isSoundOpen, setIsSoundOpen] = useState<boolean>(false);
+  const [isInstallOpen, setIsInstallOpen] = useState<boolean>(false);
+
+  // PWA Install Prompt State
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isStandalone, setIsStandalone] = useState<boolean>(false);
+
+  useEffect(() => {
+    // Check standalone app mode
+    if (typeof window !== 'undefined') {
+      const isStandaloneMode =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (navigator as any).standalone === true;
+      setIsStandalone(isStandaloneMode);
+
+      const handleBeforeInstallPrompt = (e: Event) => {
+        e.preventDefault();
+        setDeferredPrompt(e);
+      };
+
+      window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      return () => {
+        window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      };
+    }
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+      setIsInstallOpen(false);
+    }
+  };
 
   // Save profile changes
   const handleSelectAvatar = (player: Player, avatarId: AvatarId) => {
@@ -570,6 +606,7 @@ export default function App() {
           onOpenStats={() => setIsStatsOpen(true)}
           onOpenTheme={() => setIsThemeOpen(true)}
           onOpenHelp={() => setIsHelpOpen(true)}
+          onOpenInstallModal={() => setIsInstallOpen(true)}
           onResetGame={handleResetGame}
         />
 
@@ -687,6 +724,14 @@ export default function App() {
         activePack={soundPack}
         onClose={() => setIsSoundOpen(false)}
         onSelectPack={handleSelectSoundPack}
+      />
+
+      <InstallModal
+        isOpen={isInstallOpen}
+        onClose={() => setIsInstallOpen(false)}
+        deferredPrompt={deferredPrompt}
+        onInstallClick={handleInstallClick}
+        isStandalone={isStandalone}
       />
     </div>
   );

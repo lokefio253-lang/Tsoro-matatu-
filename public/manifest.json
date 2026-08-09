@@ -1,0 +1,20 @@
+{
+  "name": "Tsoro Yematatu - Zimbabwean Board Game",
+  "short_name": "Tsoro",
+  "description": "Traditional 2-player Zimbabwean alignment board game with AI, sound effects, themes, and complete offline PWA play.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E2228",
+  "theme_color": "#1E2228",
+  "categories": ["games", "board", "entertainment"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

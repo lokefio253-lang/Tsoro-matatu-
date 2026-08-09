@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Trophy, Palette, HelpCircle, RotateCcw, Music, Sun, Moon, CloudRain, Wind, MessageSquareQuote } from 'lucide-react';
+import { Volume2, VolumeX, Trophy, Palette, HelpCircle, RotateCcw, Music, Sun, Moon, CloudRain, Wind, MessageSquareQuote, Smartphone } from 'lucide-react';
 import { sound, triggerHaptic } from '../utils/audio';
 
 interface HeaderProps {
@@ -16,6 +16,7 @@ interface HeaderProps {
   onOpenStats: () => void;
   onOpenTheme: () => void;
   onOpenHelp: () => void;
+  onOpenInstallModal: () => void;
   onResetGame: () => void;
 }
 
@@ -33,6 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenStats,
   onOpenTheme,
   onOpenHelp,
+  onOpenInstallModal,
   onResetGame,
 }) => {
   return (
@@ -191,6 +193,20 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label="Help Rules"
         >
           <HelpCircle size={18} />
+        </button>
+
+        {/* Install Offline App / APK Guide */}
+        <button
+          onClick={() => {
+            sound.playSelect();
+            triggerHaptic(15);
+            onOpenInstallModal();
+          }}
+          title="Install App & Offline Play Guide"
+          className="p-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30 transition-all shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+          aria-label="Install Offline App"
+        >
+          <Smartphone size={18} />
         </button>
 
         {/* Restart Game */}
