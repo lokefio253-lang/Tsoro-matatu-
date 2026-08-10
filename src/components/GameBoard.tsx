@@ -42,21 +42,26 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto aspect-[4/4.8] relative flex flex-col items-center justify-center bg-slate-950/20 border border-amber-500/20 rounded-3xl p-3 shadow-xl select-none touch-none my-1 backdrop-blur-[2px]">
+    <div className="w-full aspect-square max-w-[min(100%,calc(100vh-280px))] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl max-h-[58vh] sm:max-h-[66vh] md:max-h-[72vh] lg:max-h-[78vh] mx-auto relative flex flex-col items-center justify-between bg-slate-950/20 border border-amber-500/30 rounded-3xl p-2 sm:p-4 shadow-2xl select-none touch-none my-1 sm:my-2 backdrop-blur-[3px] transition-all duration-300 overflow-hidden">
       {/* Dynamic Diagram Header Badge */}
-      <div className="w-full flex items-center justify-between px-3 py-1 mb-1 text-xs font-mono font-bold text-amber-400">
-        <span className="truncate">{boardConfig.name}</span>
-        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[10px]">
+      <div className="w-full shrink-0 flex items-center justify-between px-2.5 sm:px-3 py-1 mb-1 text-xs sm:text-sm font-mono font-bold text-amber-300">
+        <span className="truncate flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block shrink-0" />
+          <span className="truncate">{boardConfig.name}</span>
+        </span>
+        <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[10px] sm:text-xs shrink-0">
           {boardConfig.totalPoints} Nodes • {boardConfig.piecesPerPlayer} Pieces/Player
         </span>
       </div>
 
-      {/* SVG Canvas Engine */}
-      <svg
-        viewBox="0 0 400 480"
-        className="w-full h-full drop-shadow-2xl overflow-visible"
-        style={{ touchAction: 'manipulation' }}
-      >
+      {/* SVG Canvas Engine Wrapper */}
+      <div className="w-full flex-1 min-h-0 flex items-center justify-center relative overflow-visible">
+        <svg
+          viewBox="0 0 440 440"
+          preserveAspectRatio="xMidYMid meet"
+          className="w-full h-full max-w-full max-h-full drop-shadow-2xl overflow-visible"
+          style={{ touchAction: 'manipulation' }}
+        >
         <defs>
           {/* Gold Piece Gradient */}
           <radialGradient id="p1Gradient" cx="35%" cy="35%" r="65%">
@@ -110,7 +115,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 x2={end.x}
                 y2={end.y}
                 stroke="#000000"
-                strokeWidth="9"
+                strokeWidth="11"
                 strokeLinecap="round"
                 opacity="0.6"
               />
@@ -121,7 +126,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 x2={end.x}
                 y2={end.y}
                 stroke={isWinLine ? '#10B981' : 'var(--board-line)'}
-                strokeWidth={isWinLine ? '7' : '5'}
+                strokeWidth={isWinLine ? '8' : '6'}
                 strokeLinecap="round"
                 className="transition-all duration-300"
               />
@@ -144,7 +149,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   x2={end.x}
                   y2={end.y}
                   stroke="#F59E0B"
-                  strokeWidth="10"
+                  strokeWidth="12"
                   strokeLinecap="round"
                   className="animate-pulse"
                 />
@@ -170,10 +175,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               <circle
                 cx={node.x}
                 cy={node.y}
-                r="29"
+                r="32"
                 fill="none"
                 stroke={lightingMode === 'night' ? 'rgba(160, 220, 255, 0.9)' : 'rgba(255, 235, 150, 0.85)'}
-                strokeWidth="3"
+                strokeWidth="3.5"
                 className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
               />
 
@@ -181,16 +186,16 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               <circle
                 cx={node.x}
                 cy={node.y}
-                r="24"
+                r="26"
                 fill="url(#nodeGradient)"
                 stroke={isValidTarget ? '#10B981' : 'var(--node-border)'}
-                strokeWidth="3"
+                strokeWidth="3.5"
                 className="transition-all duration-200 group-hover:stroke-[var(--p1-color)] group-hover:brightness-125"
               />
 
               {/* Node ID Badge / Dot when empty */}
               {owner === null && !isValidTarget && (
-                <circle cx={node.x} cy={node.y} r="5" fill="var(--board-line)" opacity="0.6" />
+                <circle cx={node.x} cy={node.y} r="5.5" fill="var(--board-line)" opacity="0.6" />
               )}
 
               {/* Target Highlight Ring for Valid Moves */}
@@ -199,10 +204,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r="26"
+                    r="29"
                     fill="none"
                     stroke="#10B981"
-                    strokeWidth="3.5"
+                    strokeWidth="4"
                     strokeDasharray="6 3"
                     className="animate-spin origin-center"
                     style={{ transformOrigin: `${node.x}px ${node.y}px` }}
@@ -210,7 +215,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r="8"
+                    r="9"
                     fill="#10B981"
                     className="animate-ping opacity-75"
                   />
@@ -222,10 +227,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 <circle
                   cx={node.x}
                   cy={node.y}
-                  r="28"
+                  r="31"
                   fill="none"
                   stroke={owner === 'P1' ? 'var(--p1-color)' : 'var(--p2-color)'}
-                  strokeWidth="4"
+                  strokeWidth="4.5"
                   className="animate-pulse"
                 />
               )}
@@ -235,10 +240,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 <circle
                   cx={node.x}
                   cy={node.y}
-                  r="28"
+                  r="31"
                   fill="none"
                   stroke="#F59E0B"
-                  strokeWidth="5"
+                  strokeWidth="5.5"
                   className="animate-bounce origin-center"
                   style={{ transformOrigin: `${node.x}px ${node.y}px` }}
                 />
@@ -251,7 +256,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <circle
                     cx={node.x + 2}
                     cy={node.y + 3}
-                    r="19"
+                    r="21"
                     fill="rgba(0,0,0,0.4)"
                   />
 
@@ -259,10 +264,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r="19"
+                    r="21"
                     fill={owner === 'P1' ? 'url(#p1Gradient)' : 'url(#p2Gradient)'}
                     stroke={owner === 'P1' ? '#FFF' : '#E0F2F1'}
-                    strokeWidth="1.5"
+                    strokeWidth="1.8"
                     className="shadow-inner"
                   />
 
@@ -270,19 +275,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r="12"
+                    r="13"
                     fill="none"
-                    stroke="rgba(255,255,255,0.3)"
-                    strokeWidth="1"
+                    stroke="rgba(255,255,255,0.35)"
+                    strokeWidth="1.2"
                   />
                 </g>
               )}
 
-              {/* Enlarged Touch Hit Target Area (Min 64x64px) */}
+              {/* Enlarged Touch Hit Target Area (76x76px) */}
               <circle
                 cx={node.x}
                 cy={node.y}
-                r="32"
+                r="38"
                 fill="transparent"
                 onClick={(e) => handleInteraction(node.id, e)}
                 onTouchEnd={(e) => handleInteraction(node.id, e)}
@@ -292,6 +297,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           );
         })}
       </svg>
+      </div>
     </div>
   );
 };

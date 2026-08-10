@@ -51,7 +51,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   const name2 = p2Name || (mode === 'pvp' ? 'Player 2' : 'Computer');
 
   return (
-    <div className="w-full max-w-lg mx-auto bg-slate-950/30 backdrop-blur-xs rounded-2xl p-2.5 shadow-xl border border-white/10 space-y-2.5 mb-2">
+    <div className="w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto bg-slate-950/25 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 shadow-xl border border-white/15 space-y-2.5 mb-2 transition-all duration-300">
       {/* Top Bar: Mode Switcher & AI Difficulty & Avatar Customizer & Campaign */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2.5">
         {/* Mode Toggle */}

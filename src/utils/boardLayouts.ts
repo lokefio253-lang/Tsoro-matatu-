@@ -1,4 +1,5 @@
 import { AIDifficulty, NodeOwner, Player } from '../types';
+import { LEVEL_BOARDS as DATA_LEVEL_BOARDS } from './gameLevels';
 
 export interface BoardPoint {
   id: number;
@@ -372,14 +373,37 @@ export const RAW_LEVEL_BOARDS: Record<number, LevelBoard> = {
  * Get Level Board configuration by level number with scaled SVG pixel coordinates
  */
 export function getBoardForLevel(levelNumber: number): LevelBoard {
-  const raw = RAW_LEVEL_BOARDS[levelNumber] || RAW_LEVEL_BOARDS[1];
-  
-  // Scale percentage coordinates to SVG 400x480 pixel space
-  const scaledPoints = raw.points.map((pt) => ({
-    ...pt,
-    x: pt.x <= 100 ? (pt.x / 100) * 400 : pt.x,
-    y: pt.y <= 100 ? (pt.y / 100) * 480 : pt.y,
-  }));
+  let raw = RAW_LEVEL_BOARDS[levelNumber];
+
+  if (!raw && DATA_LEVEL_BOARDS[levelNumber]) {
+    const data = DATA_LEVEL_BOARDS[levelNumber];
+    raw = {
+      levelId: data.levelId,
+      name: data.name,
+      locationTheme: data.locationTheme,
+      totalPoints: data.totalPoints,
+      piecesPerPlayer: data.piecesPerPlayer,
+      points: data.points.map((p) => ({ id: p.id, name: `Node ${p.id}`, x: p.x, y: p.y })),
+      lines: data.lines,
+      winningLines: data.winningLines,
+      adjacency: buildAdjacencyMap(data.totalPoints, data.lines, data.winningLines),
+    };
+  }
+
+  if (!raw) {
+    raw = RAW_LEVEL_BOARDS[1];
+  }
+
+  // Scale percentage coordinates to square 440x440 SVG pixel space
+  const scaledPoints = raw.points.map((pt) => {
+    const pctX = pt.x <= 100 ? pt.x : (pt.x / 400) * 100;
+    const pctY = pt.y <= 100 ? pt.y : (pt.y / 480) * 100;
+    return {
+      ...pt,
+      x: 20 + (pctX / 100) * 400,
+      y: 20 + (pctY / 100) * 400,
+    };
+  });
 
   return {
     ...raw,

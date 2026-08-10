@@ -8,6 +8,7 @@ export type SoundPackId = 'mbira' | 'ngoma' | 'marimba' | 'stone';
 export type BackgroundStyle = 'illustrated' | 'aerial' | 'valley';
 export type MatchSeriesMode = 1 | 3 | 5;
 export type CounterCount = 3 | 4;
+export type WeatherType = 'auto' | 'snow' | 'rain' | 'mist' | 'petals' | 'embers' | 'wind' | 'storm' | 'clear';
 
 export type NodeOwner = Player | null;
 

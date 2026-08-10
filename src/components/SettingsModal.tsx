@@ -26,9 +26,12 @@ import {
   HelpCircle,
   MapPin,
   CheckCircle,
-  BookOpen
+  BookOpen,
+  CloudSnow,
+  Flame,
+  CloudFog
 } from 'lucide-react';
-import { AIDifficulty, AvatarId, Player, SoundPackId, ThemeConfig, ThemeId } from '../types';
+import { AIDifficulty, AvatarId, Player, SoundPackId, ThemeConfig, ThemeId, WeatherType } from '../types';
 import { SOUND_PACKS, sound, triggerHaptic } from '../utils/audio';
 import { THEMES } from '../utils/storage';
 import { LevelManager, GAME_LEVELS } from '../utils/gameLevels';
@@ -53,9 +56,11 @@ interface SettingsModalProps {
   lightingMode: 'sunset' | 'night';
   isRaining: boolean;
   isWindy: boolean;
+  weatherType?: WeatherType;
   onToggleLighting: () => void;
   onToggleRain: () => void;
   onToggleWind: () => void;
+  onSelectWeather?: (weather: WeatherType) => void;
   onTriggerShonaBanner: () => void;
   // Display & Interface
   showMinimalUI: boolean;
@@ -77,6 +82,7 @@ interface SettingsModalProps {
   // App & Installation
   onOpenInstallModal: () => void;
   onResetStats: () => void;
+  onOpenWelcome?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -89,9 +95,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   lightingMode,
   isRaining,
   isWindy,
+  weatherType = 'auto',
   onToggleLighting,
   onToggleRain,
   onToggleWind,
+  onSelectWeather,
   onTriggerShonaBanner,
   showMinimalUI,
   onToggleMinimalUI,
@@ -109,6 +117,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenAvatarModal,
   onOpenInstallModal,
   onResetStats,
+  onOpenWelcome,
 }) => {
   const [activeTab, setActiveTab] = useState<'game' | 'rules' | 'visuals' | 'audio' | 'profile'>('game');
 
@@ -116,7 +125,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-slate-900 border border-amber-500/30 rounded-3xl w-full max-w-lg p-5 shadow-2xl flex flex-col max-h-[90vh] text-slate-100">
+      <div className="bg-slate-900 border border-amber-500/30 rounded-3xl w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-5 shadow-2xl flex flex-col max-h-[90vh] text-slate-100">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -427,28 +436,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Weather Rain Effect Toggle */}
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 flex items-center justify-between">
+              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-3">
                 <div className="flex items-center space-x-2">
-                  <CloudRain className={isRaining ? 'text-cyan-400' : 'text-slate-400'} size={16} />
+                  <CloudSnow className="text-sky-400" size={16} />
                   <div>
-                    <h3 className="text-xs font-bold text-white font-mono uppercase">Savanna Rain Effect</h3>
-                    <p className="text-[11px] text-slate-400">Falling raindrops & ambient rain audio</p>
+                    <h3 className="text-xs font-bold text-white font-mono uppercase">Environmental Weather Effect</h3>
+                    <p className="text-[11px] text-slate-400">Snow, Petals, Victoria Mist, Embers, Rain, Storm, Wind</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => {
-                    triggerHaptic(15);
-                    onToggleRain();
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono border transition-all ${
-                    isRaining
-                      ? 'bg-cyan-950 border-cyan-400 text-cyan-300'
-                      : 'bg-slate-800 border-slate-700 text-slate-400'
-                  }`}
-                >
-                  {isRaining ? 'On' : 'Off'}
-                </button>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: 'auto', label: 'Auto Level', icon: '🗺️' },
+                    { id: 'snow', label: 'Snowfall', icon: '❄️' },
+                    { id: 'petals', label: 'Jacaranda', icon: '🌸' },
+                    { id: 'mist', label: 'Rainbow Mist', icon: '🌫️' },
+                    { id: 'embers', label: 'Embers & Dust', icon: '🔥' },
+                    { id: 'rain', label: 'Highland Rain', icon: '🌧️' },
+                    { id: 'storm', label: 'Thunderstorm', icon: '⚡' },
+                    { id: 'wind', label: 'Gale Wind', icon: '🍃' },
+                    { id: 'clear', label: 'Clear Sky', icon: '☀️' },
+                  ].map((w) => {
+                    const isSelected = weatherType === w.id;
+                    return (
+                      <button
+                        key={w.id}
+                        onClick={() => {
+                          sound.playSelect();
+                          triggerHaptic(15);
+                          if (onSelectWeather) onSelectWeather(w.id as WeatherType);
+                        }}
+                        className={`py-2 px-1.5 rounded-xl text-[11px] font-bold font-mono transition-all flex items-center justify-center space-x-1 border ${
+                          isSelected
+                            ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                            : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        <span className="text-xs">{w.icon}</span>
+                        <span className="truncate">{w.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {/* Weather Wind Effect Toggle */}
 
               {/* Weather Wind Effect Toggle */}
               <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 flex items-center justify-between">
@@ -624,8 +656,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-          <span>Tsoro Yematatu v2.5</span>
+        <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+          {onOpenWelcome ? (
+            <button
+              onClick={() => {
+                sound.playSelect();
+                onClose();
+                onOpenWelcome();
+              }}
+              className="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold hover:bg-amber-500/30 transition-all flex items-center gap-1"
+            >
+              <span>TOPFAMILY STUDIO 🎮</span>
+            </button>
+          ) : (
+            <span>Tsoro Yematatu v2.5</span>
+          )}
           <button
             onClick={() => {
               sound.playSelect();

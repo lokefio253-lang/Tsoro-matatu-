@@ -12,14 +12,17 @@ import { SoundModal } from './components/SoundModal';
 import { InstallModal } from './components/InstallModal';
 import { LevelModal } from './components/LevelModal';
 import { SettingsModal } from './components/SettingsModal';
+import { WelcomeModal } from './components/WelcomeModal';
 import { BackgroundAudioPlayer } from './components/BackgroundAudioPlayer';
 import { RainOverlay } from './components/RainOverlay';
-import illustratedBg from './assets/images/zimbabwe_illustrated_savanna_1786213026154.jpg';
+import { CartoonGameBackground } from './components/CartoonGameBackground';
+import level1CartoonBg from './assets/images/level1_cartoon_zimbabwe_1786360093924.jpg';
+import greatZimbabweCartoonBg from './assets/images/great_zimbabwe_cartoon_bg_1786360337354.jpg';
 import aerialBg from './assets/images/great_zimbabwe_aerial_bg_1786210994145.jpg';
 import valleyBg from './assets/images/zimbabwe_savanna_bg_1786209374960.jpg';
 
 const BG_ASSETS: Record<string, string> = {
-  illustrated: illustratedBg,
+  illustrated: greatZimbabweCartoonBg,
   aerial: aerialBg,
   valley: valleyBg,
 };
@@ -35,6 +38,7 @@ import {
   Player,
   SoundPackId,
   ThemeId,
+  WeatherType,
 } from './types';
 import { sound, triggerHaptic } from './utils/audio';
 import {
@@ -115,6 +119,15 @@ export default function App() {
   const [isWindy, setIsWindy] = useState<boolean>(() => {
     return localStorage.getItem('tsoro_wind_mode') === 'true';
   });
+
+  const [weatherType, setWeatherType] = useState<WeatherType>(() => {
+    return (localStorage.getItem('tsoro_weather_type') as WeatherType) || 'auto';
+  });
+
+  const handleSelectWeather = (w: WeatherType) => {
+    setWeatherType(w);
+    localStorage.setItem('tsoro_weather_type', w);
+  };
 
   const [shonaCallout, setShonaCallout] = useState<{
     text: string;
@@ -229,6 +242,9 @@ export default function App() {
   };
 
   // Modal Visibility State
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState<boolean>(() => {
+    return localStorage.getItem('tsoro_dont_show_welcome') !== 'true';
+  });
   const [isStatsOpen, setIsStatsOpen] = useState<boolean>(false);
   const [isThemeOpen, setIsThemeOpen] = useState<boolean>(false);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
@@ -610,35 +626,26 @@ export default function App() {
   const currentBgImage =
     currentLevel.bgImageUrl ||
     BG_ASSETS[backgroundStyle] ||
-    illustratedBg;
+    greatZimbabweCartoonBg;
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-primary)] text-[var(--text-main)] transition-colors duration-500 font-sans p-4 flex flex-col justify-between selection:bg-[var(--p1-color)] selection:text-slate-950 overflow-x-hidden">
       {/* Great Zimbabwe Savanna Panoramic Background Backdrop */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <img
-          key={currentLevel.bgImageUrl || currentBgImage}
-          src={currentLevel.bgImageUrl || currentBgImage}
-          alt={`${currentLevel.title} Background`}
-          referrerPolicy="no-referrer"
-          className={`w-full h-full object-cover object-center transition-all duration-1000 ${
-            lightingMode === 'night'
-              ? 'opacity-90 filter brightness-[0.55] contrast-[1.25] saturate-[1.2] hue-rotate-[170deg]'
-              : 'opacity-100 filter brightness-100 saturate-105 contrast-100'
-          }`}
-        />
-        {/* Subtle vignette gradient at top and bottom edges for UI contrast */}
-        <div
-          className={`absolute inset-0 transition-all duration-1000 ${
-            lightingMode === 'night'
-              ? 'bg-gradient-to-b from-slate-950/60 via-indigo-950/10 to-slate-950/70'
-              : 'bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/30'
-          }`}
-        />
-      </div>
+      <CartoonGameBackground
+        bgImageUrl={currentLevel.bgImageUrl || currentBgImage}
+        backgroundStyle={backgroundStyle}
+        lightingMode={lightingMode}
+        currentLevelNumber={currentLevel.levelNumber}
+      />
 
-      {/* Atmospheric Rain & Wind Simulation Overlay */}
-      <RainOverlay isRaining={isRaining} isWindy={isWindy} lightingMode={lightingMode} />
+      {/* Atmospheric Weather Overlay */}
+      <RainOverlay
+        isRaining={isRaining}
+        isWindy={isWindy}
+        lightingMode={lightingMode}
+        weatherType={weatherType}
+        currentLevelNumber={currentLevel.levelNumber}
+      />
 
       {/* Main Foreground Interface */}
       <div className="relative z-10 flex flex-col justify-between min-h-screen">
@@ -653,11 +660,12 @@ export default function App() {
           onOpenStats={() => setIsStatsOpen(true)}
           onOpenHelp={() => setIsHelpOpen(true)}
           onResetGame={() => handleResetGame()}
+          onOpenWelcome={() => setIsWelcomeOpen(true)}
         />
 
         {/* Shona Parent Callout Quote Banner */}
         {shonaCallout && (
-          <div className="w-full max-w-lg mx-auto my-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-slate-900/90 to-amber-950/90 border border-amber-400/60 shadow-[0_0_20px_rgba(245,158,11,0.35)] backdrop-blur-md flex items-center space-x-3 animate-bounce">
+          <div className="w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto my-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-slate-900/90 to-amber-950/90 border border-amber-400/60 shadow-[0_0_20px_rgba(245,158,11,0.35)] backdrop-blur-md flex items-center space-x-3 animate-bounce transition-all duration-300">
             <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-xl shrink-0">
               🗣️
             </div>
@@ -682,7 +690,7 @@ export default function App() {
 
         {/* Campaign Level Selector Carousel & Active Level Banner */}
         {!showMinimalUI && (
-          <div className="w-full max-w-lg mx-auto px-3 mb-2 space-y-2">
+          <div className="w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto px-3 mb-2 space-y-2 transition-all duration-300">
             {/* Level Carousel Bar */}
             <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
               {GAME_LEVELS.map((lvl) => {
@@ -715,7 +723,7 @@ export default function App() {
             </div>
 
             {/* Active Zimbabwean Landmark Info Banner */}
-            <div className="bg-amber-950/40 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3 flex flex-col space-y-1.5 text-slate-100 shadow-xl">
+            <div className="bg-slate-950/20 backdrop-blur-md border border-amber-500/40 rounded-2xl p-3 flex flex-col space-y-1.5 text-slate-100 shadow-xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black font-mono uppercase">
@@ -783,7 +791,7 @@ export default function App() {
       </div>
 
         {/* Footer Branding */}
-        <footer className="w-full max-w-lg mx-auto text-center py-4 text-[11px] sm:text-xs text-slate-300 font-sans tracking-normal drop-shadow leading-relaxed px-2">
+        <footer className="w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto text-center py-4 text-[11px] sm:text-xs text-slate-300 font-sans tracking-normal drop-shadow leading-relaxed px-2">
           Experience Tsoro Yematatu — a traditional Zimbabwean strategy game crafted by TOPFAMILY STUDIO, rooted in ancient African history and culture.
         </footer>
       </div>
@@ -799,10 +807,12 @@ export default function App() {
       <ThemeModal
         currentTheme={theme}
         backgroundStyle={backgroundStyle}
+        weatherType={weatherType}
         isOpen={isThemeOpen}
         onClose={() => setIsThemeOpen(false)}
         onSelectTheme={handleSelectTheme}
         onSelectBackground={handleSelectBackground}
+        onSelectWeather={handleSelectWeather}
       />
 
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
@@ -868,9 +878,11 @@ export default function App() {
         lightingMode={lightingMode}
         isRaining={isRaining}
         isWindy={isWindy}
+        weatherType={weatherType}
         onToggleLighting={toggleLightingMode}
         onToggleRain={toggleRainMode}
         onToggleWind={toggleWindMode}
+        onSelectWeather={handleSelectWeather}
         onTriggerShonaBanner={() => triggerShonaBanner()}
         showMinimalUI={showMinimalUI}
         onToggleMinimalUI={() => setShowMinimalUI(!showMinimalUI)}
@@ -888,6 +900,24 @@ export default function App() {
         onOpenAvatarModal={() => setIsAvatarOpen(true)}
         onOpenInstallModal={() => setIsInstallOpen(true)}
         onResetStats={handleResetStats}
+        onOpenWelcome={() => setIsWelcomeOpen(true)}
+      />
+
+      {/* TOPFAMILY STUDIO GAME 🎮 Welcome Splash Modal */}
+      <WelcomeModal
+        isOpen={isWelcomeOpen}
+        onClose={() => setIsWelcomeOpen(false)}
+        onStartCampaign={() => {
+          handleSelectLevel(GAME_LEVELS[0]);
+        }}
+        onStartVsAi={() => {
+          setMode('ai');
+          handleResetGame();
+        }}
+        onStartPvp={() => {
+          setMode('pvp');
+          handleResetGame();
+        }}
       />
     </div>
   );

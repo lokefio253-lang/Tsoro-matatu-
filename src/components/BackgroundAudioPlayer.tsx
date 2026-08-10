@@ -109,7 +109,7 @@ export const BackgroundAudioPlayer: React.FC<BackgroundAudioPlayerProps> = ({
 
   // Expanded Full Player Controls
   return (
-    <div className="w-full max-w-lg mx-auto bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-2xl p-2.5 shadow-xl text-[var(--text-main)] transition-all my-1.5">
+    <div className="w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-2xl p-2.5 shadow-xl text-[var(--text-main)] transition-all my-1.5">
       <div className="flex flex-col space-y-2">
         {/* Upper Row: Status, Title, Upload, Play & Hide Controls */}
         <div className="flex items-center justify-between space-x-3">

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, VolumeX, Trophy, HelpCircle, RotateCcw, Settings, Eye, EyeOff } from 'lucide-react';
 import { sound, triggerHaptic } from '../utils/audio';
+import topfamilyStudioIcon from '../assets/images/topfamily_studio_game_icon_1786362313988.jpg';
 
 interface HeaderProps {
   isMuted: boolean;
@@ -11,6 +12,7 @@ interface HeaderProps {
   onOpenStats: () => void;
   onOpenHelp: () => void;
   onResetGame: () => void;
+  onOpenWelcome?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -22,22 +24,36 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenStats,
   onOpenHelp,
   onResetGame,
+  onOpenWelcome,
 }) => {
   return (
-    <header className="w-full max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between bg-slate-950/70 backdrop-blur-md rounded-2xl shadow-xl border border-white/10 mb-2">
-      {/* Brand Title */}
-      <div className="flex items-center space-x-2">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[var(--p1-color)] to-[var(--p2-color)] p-0.5 flex items-center justify-center shadow-md">
-          <div className="w-full h-full bg-[var(--bg-primary)] rounded-[6px] flex items-center justify-center font-bold text-xs text-[var(--p1-color)]">
-            3
-          </div>
+    <header className="w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between bg-slate-950/40 backdrop-blur-md rounded-2xl shadow-xl border border-white/15 mb-2 transition-all duration-300">
+      {/* Brand Title & Studio Icon */}
+      <div
+        onClick={() => {
+          if (onOpenWelcome) {
+            sound.playSelect();
+            triggerHaptic(15);
+            onOpenWelcome();
+          }
+        }}
+        className="flex items-center space-x-2.5 cursor-pointer group hover:opacity-95 transition-all"
+        title="TOPFAMILY STUDIO GAME 🎮 - Click for Welcome Info"
+      >
+        <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-amber-400/60 shadow-md group-hover:scale-105 transition-transform bg-slate-950 shrink-0">
+          <img
+            src={topfamilyStudioIcon}
+            alt="TOPFAMILY STUDIO"
+            className="w-full h-full object-cover"
+            referrerPolicy="no-referrer"
+          />
         </div>
         <div>
-          <h1 className="text-base font-black tracking-wider text-[var(--text-main)] uppercase font-mono leading-tight">
+          <h1 className="text-base font-black tracking-wider text-[var(--text-main)] uppercase font-mono leading-tight flex items-center gap-1 group-hover:text-amber-300 transition-colors">
             TSORO <span className="text-[var(--p1-color)]">YEMATATU</span>
           </h1>
-          <p className="text-[10px] text-slate-400 tracking-tight font-sans">
-            Zimbabwean Alignment Game
+          <p className="text-[10px] text-amber-300/90 font-mono tracking-tight font-bold flex items-center gap-1">
+            <span>TOPFAMILY STUDIO GAME 🎮</span>
           </p>
         </div>
       </div>
